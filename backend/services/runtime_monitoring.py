@@ -4,7 +4,7 @@ import json
 import sqlite3
 from pathlib import Path
 from typing import Dict, Any, List, Optional
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from backend.database.schema import get_db, get_connection
 
@@ -88,7 +88,7 @@ class RuntimeMonitoringService:
                 "suspicious_count": suspicious_count,
                 "event_breakdown": event_breakdown,
                 "recent_events": recent_events,
-                "timestamp": datetime.utcnow().isoformat()
+                "timestamp": datetime.now(timezone.utc).isoformat()
             }
 
     def record_event(self, event_data: Dict[str, Any]) -> Dict[str, Any]:
@@ -113,7 +113,7 @@ class RuntimeMonitoringService:
         return {
             "id": event_id,
             "recorded": True,
-            "timestamp": datetime.utcnow().isoformat()
+            "timestamp": datetime.now(timezone.utc).isoformat()
         }
 
     def get_security_events(self, limit: int = 100) -> List[Dict[str, Any]]:
@@ -145,7 +145,7 @@ class RuntimeMonitoringService:
 
     def get_event_statistics(self, hours: int = 24) -> Dict[str, Any]:
         """Get event statistics for a time period."""
-        since = (datetime.utcnow() - timedelta(hours=hours)).isoformat()
+        since = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat()
 
         with get_db() as conn:
             cursor = conn.cursor()
@@ -207,7 +207,7 @@ class RuntimeMonitoringService:
         return {
             "cleared": True,
             "events_deleted": deleted,
-            "timestamp": datetime.utcnow().isoformat()
+            "timestamp": datetime.now(timezone.utc).isoformat()
         }
 
 

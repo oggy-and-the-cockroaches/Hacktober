@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi import APIRouter, UploadFile, File, HTTPException, BackgroundTasks
 from fastapi.responses import JSONResponse
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 
 from backend.models.schemas import ProjectCreate, ProjectResponse, ScanCreate, ScanResponse
 from backend.database.schema import get_db, get_project_dir
@@ -40,7 +40,7 @@ async def create_project(project: ProjectCreate):
     return ProjectResponse(
         id=project_id,
         name=project.name,
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(timezone.utc),
         project_context=project.project_context
     )
 
@@ -133,6 +133,56 @@ async def list_projects():
                 project_context=json.loads(row[4]) if row[4] else None
             ))
         return projects
+
+
+@router.post("/demo", response_model=ProjectResponse)
+async def create_demo_project():
+    """Create and populate a ready-to-scan demo vulnerable project."""
+    project_id = str(uuid.uuid4())
+    project_dir = get_project_dir(project_id)
+    project_dir.mkdir(parents=True, exist_ok=True)
+
+    repo_root = Path(__file__).resolve().parents[2]
+    sample_dir = repo_root / "sample_vulnerable_app"
+
+    if sample_dir.exists() and any(sample_dir.iterdir()):
+        for item in sample_dir.iterdir():
+            dest = project_dir / item.name
+            if item.is_dir():
+                shutil.copytree(item, dest, dirs_exist_ok=True)
+            else:
+                shutil.copy2(item, dest)
+    else:
+        (project_dir / "app.py").write_text(
+            'import os, sqlite3, subprocess\n'
+            'DEBUG = True\n'
+            'API_KEY = "sk-demo-hardcoded-secret-12345"\n'
+            'def login(username, password):\n'
+            '    conn = sqlite3.connect("users.db")\n'
+            '    return conn.execute(f"SELECT * FROM users WHERE username=\'{username}\' AND password=\'{password}\'").fetchone()\n'
+            'def run_diag(host):\n'
+            '    return subprocess.check_output(f"ping -c 1 {host}", shell=True)\n',
+            encoding="utf-8",
+        )
+        (project_dir / "requirements.txt").write_text("fastapi==0.100.0\n", encoding="utf-8")
+
+    from backend.services.project_detector import detect_project
+    project_context = detect_project(str(project_dir))
+    project_name = "Demo Vulnerable FastAPI"
+
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            INSERT INTO projects (id, name, project_context)
+            VALUES (?, ?, ?)
+        """, (project_id, project_name, json.dumps(project_context)))
+
+    return ProjectResponse(
+        id=project_id,
+        name=project_name,
+        created_at=datetime.now(timezone.utc),
+        project_context=project_context,
+    )
 
 
 @router.get("/{project_id}", response_model=ProjectResponse)

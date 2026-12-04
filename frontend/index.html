@@ -184,7 +184,13 @@
             <!-- Projects Section -->
             <section id="projects-section" class="section">
                 <div class="card">
-                    <div class="card-heading"><div><h2>Projects</h2></div><button class="text-button danger-button" id="clear-data-btn">Clear all Shipcheck data</button></div>
+                    <div class="card-heading">
+                        <div><h2>Projects</h2></div>
+                        <div class="card-heading-actions">
+                            <button class="btn btn-sm btn-primary" id="load-demo-project-btn">⚡ Load Demo App</button>
+                            <button class="text-button danger-button" id="clear-data-btn">Clear all Shipcheck data</button>
+                        </div>
+                    </div>
                     <div class="projects-list" id="projects-list">
                         <div class="loading">Loading projects...</div>
                     </div>
@@ -274,9 +280,19 @@
             <section id="findings-section" class="section">
                 <div class="card">
                     <div class="findings-header">
-                        <h2>Security Findings</h2>
+                        <div>
+                            <h2>Security Findings</h2>
+                            <p class="findings-summary" id="findings-summary">Select a project to inspect findings</p>
+                        </div>
                         <div class="findings-filters">
-                            <select id="filter-category" class="filter-select">
+                            <input type="search" id="filter-search" class="filter-input" placeholder="Search title, file, or code..." aria-label="Search findings">
+                            <select id="filter-status" class="filter-select" aria-label="Filter by status">
+                                <option value="all">All Statuses</option>
+                                <option value="open">Open</option>
+                                <option value="acknowledged">Acknowledged</option>
+                                <option value="fixed">Fixed</option>
+                            </select>
+                            <select id="filter-category" class="filter-select" aria-label="Filter by category">
                                 <option value="all">All Categories</option>
                                 <option value="security">Security</option>
                                 <option value="privacy">Privacy</option>
@@ -442,6 +458,19 @@
                 </div>
             </section>
         </main>
+        </div>
+    </div>
+
+    <!-- Toast Notifications & Confirmation Modal -->
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+    <div id="confirm-modal" class="modal-overlay" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+        <div class="modal-card">
+            <h3 id="confirm-modal-title">Confirm Action</h3>
+            <p id="confirm-modal-message">Are you sure?</p>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="confirm-modal-cancel">Cancel</button>
+                <button class="btn btn-danger" id="confirm-modal-ok">Confirm</button>
+            </div>
         </div>
     </div>
 

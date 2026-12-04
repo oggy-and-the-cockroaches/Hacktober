@@ -6,7 +6,7 @@ import asyncio
 import json
 from pathlib import Path
 from typing import Dict, Any, List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 
 from backend.scanners.security import SecurityScanner
 from backend.scanners.privacy import PrivacyScanner
@@ -169,7 +169,7 @@ class ScannerService:
             cursor.execute("""
                 INSERT OR REPLACE INTO scans (id, project_id, status, completed_at, summary)
                 VALUES (?, ?, ?, ?, ?)
-            """, (self.scan_id, self.project_id, "completed", datetime.utcnow().isoformat(), json.dumps(summary)))
+            """, (self.scan_id, self.project_id, "completed", datetime.now(timezone.utc).isoformat(), json.dumps(summary)))
 
             for finding in self.all_findings:
                 finding_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, f"{self.project_id}:{finding.title}:{finding.file_path}:{finding.line_number}"))
@@ -558,7 +558,7 @@ Analyze these findings and provide a prioritized audit report.
                     last_scan_at = ?
                 WHERE id = ?
             """, (security_score, privacy_score, production_score, reliability_score,
-                  datetime.utcnow().isoformat(), self.project_id))
+                  datetime.now(timezone.utc).isoformat(), self.project_id))
 
         # Determine overall scan status
         failed_scanners = [name for name, result in self.scanner_results.items()
@@ -568,7 +568,7 @@ Analyze these findings and provide a prioritized audit report.
         return {
             "scan_id": self.scan_id,
             "project_id": self.project_id,
-            "timestamp": datetime.utcnow().isoformat(),
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "project_context": self.project_context,
             "summary": {
                 "total_findings": total,

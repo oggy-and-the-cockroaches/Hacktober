@@ -106,3 +106,40 @@ def test_ai_suggest_nonexistent_finding():
     client = TestClient(app)
     response = client.get("/api/fixes/non-existent-finding-id/ai-suggest")
     assert response.status_code == 404
+
+
+def test_ai_suggest_orphaned_finding_fallback():
+    """Ensure findings without a matching scan row still resolve via fallback query."""
+    client = TestClient(app)
+    finding_id = "orphan-finding-1"
+    with get_db() as conn:
+        cursor = conn.cursor()
+        cursor.execute("PRAGMA foreign_keys = OFF")
+        cursor.execute("""
+            INSERT INTO findings (
+                id, scan_id, title, file_path, line_number, severity, category,
+                description, evidence, recommendation, suggested_fix
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """, (
+            finding_id, "missing-scan-id", "Hardcoded Secret", "config.py", 1,
+            "high", "security", "Secret in source", "API_KEY='123'",
+            "Use env vars", "API_KEY = os.environ['API_KEY']"
+        ))
+        cursor.execute("PRAGMA foreign_keys = ON")
+
+    response = client.get(f"/api/fixes/{finding_id}/ai-suggest")
+    assert response.status_code == 200
+    assert response.json()["finding_id"] == finding_id
+
+
+def test_create_demo_project_endpoint():
+    """Ensure POST /api/projects/demo creates and populates a demo project."""
+    client = TestClient(app)
+    response = client.post("/api/projects/demo")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["name"] == "Demo Vulnerable FastAPI"
+    assert "id" in data
+    project_dir = db_schema.get_project_dir(data["id"])
+    assert project_dir.exists()
+    assert any(project_dir.iterdir())

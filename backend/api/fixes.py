@@ -225,6 +225,7 @@ async def get_ai_fix_suggestion(finding_id: str):
                        existing_solution, project_specific_solution, ai_explanation, '' as project_id
                 FROM findings WHERE id = ?
             """, (finding_id,))
+            row = cursor.fetchone()
     if not row:
         raise HTTPException(status_code=404, detail="Finding not found")
 
